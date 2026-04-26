@@ -2,15 +2,11 @@
 session_start();
 
 // Load API key
-$keyPath = __DIR__ . "/api-key/gemini_key.txt";
-if (!file_exists($keyPath)) {
-    echo json_encode(["reply" => "API key file not found"]);
-    exit;
-}
+$env = parse_ini_file(__DIR__ . '/.env');
+$apiKey = $env['GEMINI_API_KEY'] ?? null;
 
-$apiKey = trim(file_get_contents($keyPath));
 if (!$apiKey) {
-    echo json_encode(["reply" => "API key is empty"]);
+    echo json_encode(["reply" => "API key not configured"]);
     exit;
 }
 
@@ -23,11 +19,7 @@ if ($question === '') {
     exit;
 }
 
-/*
- ✅ WORKING GOOGLE AI MODEL
-*/
-$url = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=$apiKey";
-
+// ✅ Define payload FIRST
 $payload = [
     "contents" => [
         [
@@ -44,12 +36,19 @@ Question: $question"
     ]
 ];
 
-// Send request
+// Google AI API
+$url = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent";
+
+// ✅ Only ONE curl_init
 $ch = curl_init($url);
+
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST => true,
-    CURLOPT_HTTPHEADER => ["Content-Type: application/json"],
+    CURLOPT_HTTPHEADER => [
+        "Content-Type: application/json",
+        "x-goog-api-key: $apiKey"
+    ],
     CURLOPT_POSTFIELDS => json_encode($payload),
     CURLOPT_TIMEOUT => 30
 ]);
@@ -74,7 +73,7 @@ if ($httpCode !== 200) {
     exit;
 }
 
-// Extract reply safely
+// Extract reply
 $reply = $result['candidates'][0]['content']['parts'][0]['text'] ?? null;
 
 if (!$reply) {
