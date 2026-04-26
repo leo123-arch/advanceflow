@@ -1,18 +1,15 @@
 <?php
 
-$host = "localhost";   // MySQL server
-$user = "root";        // default username in XAMPP
-$pass = "";            // default password is empty
-$db   = "career_system"; // your database name
+$env = parse_ini_file(__DIR__ . '/.env');
 
-// Create connection
+$host = $env['DB_HOST'] ?? 'localhost';
+$user = $env['DB_USER'] ?? 'root';
+$pass = $env['DB_PASS'] ?? '';
+$db   = $env['DB_NAME'] ?? '';
+
 $conn = mysqli_connect($host, $user, $pass, $db);
 
-// Check connection
-if(!$conn){
+if (!$conn) {
     die("Connection failed: " . mysqli_connect_error());
 }
-
-// echo "Connected successfully"; // Use for testing only
-
 ?>
